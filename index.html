@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NextSwitchYT // TERMINAL</title>
+<style>
+:root{--bg:#05070b;--panel:rgba(11,15,25,.9);--border:#1e293b;--blue:#4f86f7;--cyan:#38bdf8;--green:#10b981;--text:#e2e8f0;--muted:#64748b}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:Consolas,monospace;height:100vh;overflow:hidden;display:flex;justify-content:center;align-items:center}
+canvas#g{position:fixed;inset:0;z-index:0}
+.term{position:relative;z-index:1;width:94%;max-width:860px;height:84vh;max-height:620px;background:var(--panel);border:1px solid rgba(79,134,247,.5);border-radius:14px;box-shadow:0 0 40px rgba(79,134,247,.25);backdrop-filter:blur(10px);display:flex;flex-direction:column;overflow:hidden;transition:.2s}
+.term.tr{border-color:#ef4444;box-shadow:0 0 55px rgba(239,68,68,.55);animation:sh .35s ease-in-out 2}
+@keyframes sh{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.head{background:rgba(15,23,42,.95);border-bottom:1px solid var(--border);padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.dots{display:flex;gap:7px}.dot{width:11px;height:11px;border-radius:50%}.r{background:#ef4444}.y{background:#f59e0b}.gr{background:#10b981}
+.title{font-weight:700;font-size:14px;color:var(--cyan);text-shadow:0 0 10px rgba(56,189,248,.6)}
+.hr{display:flex;gap:8px;align-items:center}
+.sfx{font:700 12px inherit;color:var(--cyan);background:rgba(56,189,248,.12);border:1px solid rgba(56,189,248,.35);padding:3px 8px;border-radius:6px;cursor:pointer}
+.sfx.off{color:var(--muted);border-color:var(--border);background:none}
+.fps{font-size:13px;font-weight:700;color:var(--green);background:rgba(16,185,129,.12);border:1px solid rgba(16,185,129,.35);padding:3px 9px;border-radius:6px}
+.fps.dead{color:#ef4444;border-color:#ef4444;background:rgba(239,68,68,.15)}
+.body{flex:1;padding:18px;overflow-y:auto;font-size:14px;line-height:1.55}
+.line{margin-bottom:9px;word-wrap:break-word}
+.echo{color:var(--cyan);font-weight:700}.hl{color:#60a5fa;font-weight:700}.ok{color:var(--green);font-weight:700}.err{color:#f87171;font-weight:700}
+.box{border-left:3px solid var(--blue);background:rgba(30,41,59,.45);padding:9px 13px;margin:6px 0 12px;border-radius:0 8px 8px 0}
+.box.tr{border-left-color:#ef4444;background:rgba(127,29,29,.35);font-size:16px;font-weight:700;color:#fca5a5}
+a{color:var(--cyan);text-decoration:underline;font-weight:700}a:hover{color:#fff}
+.cmds{display:flex;flex-wrap:wrap;gap:7px;padding:9px 16px;background:rgba(15,23,42,.75);border-top:1px solid var(--border)}
+.btn{background:rgba(79,134,247,.15);border:1px solid rgba(79,134,247,.4);color:var(--cyan);font:700 13px inherit;padding:5px 11px;border-radius:6px;cursor:pointer}
+.btn:hover{background:rgba(79,134,247,.35)}
+.ir{display:flex;align-items:center;padding:12px 16px;background:#080b12;border-top:1px solid var(--border);gap:8px}
+.pr{color:var(--green);font-weight:700;white-space:nowrap}
+input{flex:1;background:none;border:none;outline:none;color:#fff;font:14px inherit}
+</style>
+</head>
+<body>
+<canvas id="g"></canvas>
+<div class="term" id="tm">
+<div class="head">
+<div class="dots"><div class="dot r"></div><div class="dot y"></div><div class="dot gr"></div></div>
+<div class="title">NextSwitchYT // CONSOLE</div>
+<div class="hr"><button class="sfx" id="sb" onclick="tSfx()">SFX: ON</button><div class="fps" id="fp">FPS: 60</div></div>
+</div>
+<div class="body" id="out"></div>
+<div class="cmds">
+<button class="btn" onclick="run('about')">about</button>
+<button class="btn" onclick="run('specs')">specs</button>
+<button class="btn" onclick="run('videos')">videos</button>
+<button class="btn" onclick="run('links')">links</button>
+<button class="btn" onclick="run('boost')">boost</button>
+<button class="btn" onclick="run('clear')">clear</button>
+</div>
+<div class="ir"><span class="pr">user@nextswitchyt:~$</span><input id="inp" placeholder="Введи help или нажми кнопку..." autofocus></div>
+</div>
+<script>
+const out=document.getElementById('out'),inp=document.getElementById('inp'),sb=document.getElementById('sb'),tm=document.getElementById('tm'),fp=document.getElementById('fp');
+let ac=null,on=true,bs=false,tr=false;
+function tn(f,d,t='sine',v=.06,s=null){
+  if(!on)return;if(!ac)ac=new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();
+  const n=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();
+  o.type=t;o.frequency.setValueAtTime(f,n);if(s)o.frequency.exponentialRampToValueAtTime(s,n+d);
+  g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.0001,n+d);
+  o.connect(g);g.connect(ac.destination);o.start(n);o.stop(n+d);
+}
+const sfx={k:()=>tn(520+Math.random()*140,.03,'triangle',.03),ok:()=>tn(660,.08,'sine',.07,880),er:()=>tn(210,.15,'sawtooth',.05,130),b1:()=>{tn(320,.12,'square',.05,640);setTimeout(()=>tn(640,.18,'sine',.07,1180),90)},b0:()=>tn(540,.15,'sine',.06,260),cl:()=>tn(440,.09,'triangle',.05,220),tr:()=>{tn(180,.18,'sawtooth',.08,90);setTimeout(()=>tn(140,.28,'sawtooth',.08,65),180)}};
+function tSfx(){on=!on;sb.textContent=on?'SFX: ON':'SFX: OFF';sb.classList.toggle('off',!on);if(on)sfx.ok();}
+const db={
+  help:`<div class="box">Команды: <span class="hl">about</span>, <span class="hl">specs</span>, <span class="hl">videos</span>, <span class="hl">links</span>, <span class="hl">boost</span>, <span class="hl">clear</span></div>`,
+  about:`<div class="box"><span class="hl">[ NextSwitchYT // О КАНАЛЕ ]</span><br>Главное — не сколько ты потратил, а <span class="ok">какой FPS</span>.<br>Играю на ПК 12-летней давности, чтобы доказать: мощность — не главное. Здесь нет топового железа, но есть сбалансированная система, умная оптимизация и желание разбираться в сути вещей.</div>`,
+  specs:`<div class="box"><span class="hl">[ ЖЕЛЕЗО СТЕНДА ]</span><br>• CPU: <span class="ok">AMD A10-6800K</span><br>• GPU: <span class="ok">NVIDIA GeForce GTX 660</span><br>• RAM: <span class="ok">8 GB DDR3</span><br>• OS: <span class="ok">Windows 10 Pro (Optimized)</span></div>`,
+  videos:`<div class="box"><span class="hl">[ РУБРИКИ КАНАЛА ]</span><br>1. <span class="ok">Geometry Dash</span> — Stereo Buffness и прохождения<br>2. <span class="ok">Roblox / Crash Engine</span> — физика разрушений и челленджи<br>3. <span class="ok">Эксперименты с ОС</span> — вся ОС в PowerPoint и тесты систем</div>`,
+  links:`<div class="box"><span class="hl">[ ССЫЛКИ И СООБЩЕСТВО ]</span><br>▶ YouTube: <a href="https://www.youtube.com/@NextSwitchYT" target="_blank">youtube.com/@NextSwitchYT</a><br>✈ ТГ-канал: <a href="https://t.me" target="_blank">t.me/tvenkiled</a><br>💬 ТГ-чат: <a href="https://t.me" target="_blank">t.me/nextswitchyt</a><br>🎮 Discord: <a href="https://discord.com" target="_blank">Открыть Discord-сервер</a></div>`
+};
+function add(h){const d=document.createElement('div');d.className='line';d.innerHTML=h;out.appendChild(d);out.scrollTop=out.scrollHeight;}
+function run(r){
+  const raw=r.trim(),c=raw.toLowerCase().replace(/^\//,'');if(!c)return;
+  add(`<span class="echo">user@nextswitchyt:~$ ${raw}</span>`);
+  if(c==='troll'){sfx.tr();tr=true;tm.classList.add('tr');fp.classList.add('dead');fp.textContent='FPS: 1';add(`<div class="box tr">[SYSTEM ALERT] ты что совсем тупой?</div>`);setTimeout(()=>{tr=false;tm.classList.remove('tr');fp.classList.remove('dead');},2500);return;}
+  if(c==='clear'){sfx.cl();out.innerHTML='';return;}
+  if(c==='boost'){bs=!bs;if(bs){sfx.b1();add(`<div class="box"><span class="ok">[FPS BOOST ON]</span> Оптимизация активна, сетка ускорена!</div>`);}else{sfx.b0();add(`<div class="box">Стандартный режим восстановлен.</div>`);}return;}
+  if(db[c]){sfx.ok();add(db[c]);}else{sfx.er();add(`<span class="err">[ERR]</span> Неизвестная команда "${raw}". Введи <span class="ok">help</span>.`);}
+}
+inp.addEventListener('keydown',e=>{if(e.key==='Enter'){run(inp.value);inp.value='';}else if(e.key.length===1||e.key==='Backspace')sfx.k();});
+add(`Консоль <span class="hl">NextSwitchYT</span> [v3.1] запущена...`);add(db.about);add(`Нажимай кнопки ниже или вводи команды (<span class="ok">specs</span>, <span class="ok">videos</span>, <span class="ok">links</span>, <span class="ok">boost</span>).`);
+let fr=0,lt=performance.now();
+function lFps(n){fr++;if(n-lt>=500){if(!tr){const f=Math.round(fr*1000/(n-lt));fp.textContent=`FPS: ${bs?f+120:f}`;}fr=0;lt=n;}requestAnimationFrame(lFps);}
+requestAnimationFrame(lFps);
+const cv=document.getElementById('g'),cx=cv.getContext('2d');let w,h,tk=0;
+function rs(){w=cv.width=innerWidth;h=cv.height=innerHeight;}addEventListener('resize',rs);rs();
+function dr(){
+  cx.clearRect(0,0,w,h);tk+=tr?.005:(bs?.06:.02);const sp=42;
+  cx.strokeStyle=tr?'rgba(239,68,68,.35)':(bs?'rgba(56,189,248,.25)':'rgba(255,255,255,.12)');cx.lineWidth=1;
+  for(let y=0;y<=h+sp;y+=sp){cx.beginPath();for(let x=0;x<=w;x+=20){const v=Math.sin(x*.008+tk)*14+Math.cos(y*.01+tk)*10;x===0?cx.moveTo(x,y+v):cx.lineTo(x,y+v);}cx.stroke();}
+  for(let x=0;x<=w+sp;x+=sp){cx.beginPath();for(let y=0;y<=h;y+=20){const v=Math.sin(x*.008+tk)*14+Math.cos(y*.01+tk)*10;y===0?cx.moveTo(x+v,y):cx.lineTo(x+v,y);}cx.stroke();}
+  const gr=cx.createRadialGradient(w/2,h/2,20,w/2,h/2,w*.45);
+  gr.addColorStop(0,tr?'rgba(239,68,68,.28)':(bs?'rgba(56,189,248,.22)':'rgba(79,134,247,.16)'));gr.addColorStop(1,'transparent');
+  cx.fillStyle=gr;cx.fillRect(0,0,w,h);requestAnimationFrame(dr);
+}
+dr();
+</script>
+</body>
+</html>
